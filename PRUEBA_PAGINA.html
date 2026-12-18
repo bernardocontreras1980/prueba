@@ -58,12 +58,9 @@
   </div>
 
   <div class="chars" style="margin-top:12px;">
-    <span style="font-size:1.1rem; font-weight:bold;">Elige tu personaje:</span>
-    <div class="char-option active" data-set="animals" title="Animales">&#128008;</div>
-    <div class="char-option" data-set="food" title="Comida">&#127828;</div>
-    <div class="char-option" data-set="emojis" title="Caras">&#128522;</div>
-    <div class="char-option" data-set="space" title="Espacio">&#128041;</div>
-    <div class="char-option" data-set="candy" title="Dulces">&#127855;</div>
+    <span style="font-size:1.1rem; font-weight:black;">Elige tu bando:</span>
+    <div class="char-option active" data-set="elfos" title="Elfos (Blancas)">&#129305;</div>
+    <div class="char-option" data-set="orcos" title="Orcos (Negras)">&#128160;</div>
   </div>
 </div>
 
@@ -71,30 +68,18 @@
 
 <script>
 const CHAR_SETS = {
-  animals: {
-    p: '&#128032;', r: '&#128034;', n: '&#128036;', b: '&#128020;', q: '&#128022;', k: '&#128052;',
-    P: '&#128012;', R: '&#128014;', N: '&#128016;', B: '&#128002;', Q: '&#128004;', K: '&#128000;'
+  elfos: {
+    K: '🤴', Q: '👸', R: '🏰', B: '🦄', N: '🐴', P: '🧝‍♂️',
+    k: '👹', q: '👺', r: '🪓', b: '🐗', n: '🦬', p: '👾'
   },
-  food: {
-    p: '&#127838;', r: '&#127847;', n: '&#127835;', b: '&#127851;', q: '&#127849;', k: '&#127842;',
-    P: '&#127829;', R: '&#127826;', N: '&#127832;', B: '&#127850;', Q: '&#127848;', K: '&#127840;'
-  },
-  emojis: {
-    p: '&#128522;', r: '&#128526;', n: '&#128535;', b: '&#128532;', q: '&#128521;', k: '&#128516;',
-    P: '&#128515;', R: '&#128519;', N: '&#128534;', B: '&#128531;', Q: '&#128518;', K: '&#128514;'
-  },
-  space: {
-    p: '&#128039;', r: '&#128041;', n: '&#128047;', b: '&#128025;', q: '&#128023;', k: '&#128027;',
-    P: '&#128040;', R: '&#128042;', N: '&#128046;', B: '&#128024;', Q: '&#128028;', K: '&#128026;'
-  },
-  candy: {
-    p: '&#127855;', r: '&#127848;', n: '&#127851;', b: '&#127842;', q: '&#127840;', k: '&#127849;',
-    P: '&#127854;', R: '&#127847;', N: '&#127850;', B: '&#127843;', Q: '&#127841;', K: '&#127846;'
+  orcos: {
+    K: '👹', Q: '👺', R: '🪓', B: '🐗', N: '🦬', P: '👾',
+    k: '🤴', q: '👸', r: '🏰', b: '🦄', n: '🐴', p: '🧝‍♂️'
   }
 };
 
 let game = new Chess();
-let currentSet = 'animals';
+let currentSet = 'elfos';
 let selectedSquare = null;
 let legalSquares = [];
 
@@ -123,10 +108,8 @@ function renderBoard() {
       if (piece) {
         const p = document.createElement('span');
         p.className = 'piece';
-        p.innerHTML = CHAR_SETS[currentSet][piece.type + (piece.color === 'w' ? '' : 'B')] || '';
-        if (!CHAR_SETS[currentSet][piece.type + (piece.color === 'w' ? '' : 'B')]) {
-          p.innerHTML = piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
-        }
+        const key = piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+        p.innerHTML = CHAR_SETS[currentSet][key] || (piece.color === 'w' ? piece.type.toUpperCase() : piece.type);
         div.appendChild(p);
       }
 
