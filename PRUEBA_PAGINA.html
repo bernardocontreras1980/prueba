@@ -1,1 +1,261 @@
-<BODY> PRUEBA </BODY>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ajedrez Infantil - Jugar contra la Maquina</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Comic Sans MS', 'Segoe UI', sans-serif; background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; color: #4a4a4a; }
+  h1 { font-size: 2.5rem; margin-bottom: 10px; text-align: center; text-shadow: 2px 2px #fff; }
+  .panel { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 20px; border: 4px solid #ffd700; }
+  .controls { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
+  button { padding: 10px 20px; font-size: 1rem; cursor: pointer; border: none; border-radius: 12px; background: #ffd700; color: #4a4a4a; font-weight: bold; transition: transform 0.1s; }
+  button:hover { background: #ffe082; transform: scale(1.05); }
+  button:active { transform: scale(0.95); }
+  button.secondary { background: #ff9a9e; color: #fff; }
+  .status { font-size: 1.3rem; font-weight: bold; margin-bottom: 15px; text-align: center; min-height: 1.5rem; }
+  #board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); border: 6px solid #8d6e63; border-radius: 4px; user-select: none; }
+  .square { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 36px; cursor: pointer; position: relative; }
+  .square.light { background: #f5deb3; }
+  .square.dark { background: #d2691e; }
+  .square.selected { background: #90ee90 !important; outline: 3px solid #ffd700; }
+  .square.legal { position: relative; }
+  .square.legal::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: rgba(255,215,0,0.7); }
+  .piece { font-size: 42px; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3)); user-select: none; pointer-events: none; }
+  .chars { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .char-option { width: 60px; height: 60px; border: 3px solid transparent; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; background: #fff; transition: all 0.2s; }
+  .char-option:hover { transform: translateY(-3px); border-color: #ffd700; }
+  .char-option.active { border-color: #ffd700; background: #ffe082; box-shadow: 0 0 12px rgba(255,215,0,0.6); }
+  .reset { margin-top: 15px; }
+  .difficulty { display: flex; align-items: center; gap: 8px; }
+  select { padding: 8px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 1rem; }
+  .turn-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; }
+  .turn-white { background: #e3f2fd; color: #1565c0; }
+  .turn-black { background: #fff3e0; color: #e65100; }
+  @media (max-width: 560px) { #board { grid-template-columns: repeat(8, 44px); grid-template-rows: repeat(8, 44px); } .square { width: 44px; height: 44px; font-size: 24px; } .piece { font-size: 30px; } }
+</style>
+</head>
+<body>
+<h1>&#9872; Ajedrez Infantil &#9872;</h1>
+
+<div class="panel">
+  <div class="status" id="status">Tu turno (Blancas)</div>
+  <div class="turn-badge turn-white" id="turnBadge">Blancas &#160;tu turno</div>
+
+  <div class="controls">
+    <div class="difficulty">
+      <label>Dificultad:</label>
+      <select id="difficulty">
+        <option value="1">Facil</option>
+        <option value="2" selected>Medio</option>
+        <option value="3">Dificil</option>
+      </select>
+    </div>
+    <button id="btnNew" class="secondary">Nueva partida</button>
+    <button id="btnUndo">Deshacer</button>
+  </div>
+
+  <div class="chars" style="margin-top:12px;">
+    <span style="font-size:1.1rem; font-weight:bold;">Elige tu personaje:</span>
+    <div class="char-option active" data-set="animals" title="Animales">&#128008;</div>
+    <div class="char-option" data-set="food" title="Comida">&#127828;</div>
+    <div class="char-option" data-set="emojis" title="Caras">&#128522;</div>
+    <div class="char-option" data-set="space" title="Espacio">&#128041;</div>
+    <div class="char-option" data-set="candy" title="Dulces">&#127855;</div>
+  </div>
+</div>
+
+<div id="board"></div>
+
+<script>
+const CHAR_SETS = {
+  animals: {
+    p: '&#128032;', r: '&#128034;', n: '&#128036;', b: '&#128020;', q: '&#128022;', k: '&#128052;',
+    P: '&#128012;', R: '&#128014;', N: '&#128016;', B: '&#128002;', Q: '&#128004;', K: '&#128000;'
+  },
+  food: {
+    p: '&#127838;', r: '&#127847;', n: '&#127835;', b: '&#127851;', q: '&#127849;', k: '&#127842;',
+    P: '&#127829;', R: '&#127826;', N: '&#127832;', B: '&#127850;', Q: '&#127848;', K: '&#127840;'
+  },
+  emojis: {
+    p: '&#128522;', r: '&#128526;', n: '&#128535;', b: '&#128532;', q: '&#128521;', k: '&#128516;',
+    P: '&#128515;', R: '&#128519;', N: '&#128534;', B: '&#128531;', Q: '&#128518;', K: '&#128514;'
+  },
+  space: {
+    p: '&#128039;', r: '&#128041;', n: '&#128047;', b: '&#128025;', q: '&#128023;', k: '&#128027;',
+    P: '&#128040;', R: '&#128042;', N: '&#128046;', B: '&#128024;', Q: '&#128028;', K: '&#128026;'
+  },
+  candy: {
+    p: '&#127855;', r: '&#127848;', n: '&#127851;', b: '&#127842;', q: '&#127840;', k: '&#127849;',
+    P: '&#127854;', R: '&#127847;', N: '&#127850;', B: '&#127843;', Q: '&#127841;', K: '&#127846;'
+  }
+};
+
+let game = new Chess();
+let currentSet = 'animals';
+let selectedSquare = null;
+let legalSquares = [];
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const turnBadgeEl = document.getElementById('turnBadge');
+const btnNew = document.getElementById('btnNew');
+const btnUndo = document.getElementById('btnUndo');
+const difficultySel = document.getElementById('difficulty');
+
+function squareColor(file, rank) {
+  return (file + rank) % 2 === 0 ? 'light' : 'dark';
+}
+
+function renderBoard() {
+  boardEl.innerHTML = '';
+  const files = 'abcdefgh';
+  for (let rank = 8; rank >= 1; rank--) {
+    for (let file = 0; file < 8; file++) {
+      const sq = files[file] + rank;
+      const div = document.createElement('div');
+      div.className = 'square ' + squareColor(file, rank);
+      div.dataset.square = sq;
+
+      const piece = game.get(sq);
+      if (piece) {
+        const p = document.createElement('span');
+        p.className = 'piece';
+        p.innerHTML = CHAR_SETS[currentSet][piece.type + (piece.color === 'w' ? '' : 'B')] || '';
+        if (!CHAR_SETS[currentSet][piece.type + (piece.color === 'w' ? '' : 'B')]) {
+          p.innerHTML = piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+        }
+        div.appendChild(p);
+      }
+
+      if (selectedSquare === sq) div.classList.add('selected');
+      if (legalSquares.includes(sq)) div.classList.add('legal');
+
+      div.onclick = () => handleSquareClick(sq);
+      boardEl.appendChild(div);
+    }
+  }
+  updateStatus();
+}
+
+function handleSquareClick(sq) {
+  if (game.turn() !== 'w') return;
+  if (selectedSquare === sq) {
+    selectedSquare = null; legalSquares = []; renderBoard(); return;
+  }
+  if (selectedSquare) {
+    const move = game.move({ from: selectedSquare, to: sq, promotion: 'q' });
+    if (move) {
+      selectedSquare = null; legalSquares = []; renderBoard();
+      if (!game.game_over()) setTimeout(makeAIMove, 400);
+    } else {
+      selectedSquare = null; legalSquares = []; renderBoard();
+    }
+    return;
+  }
+  const piece = game.get(sq);
+  if (piece && piece.color === 'w') {
+    selectedSquare = sq;
+    legalSquares = game.moves({ square: sq, verbose: true }).map(m => m.to);
+    renderBoard();
+  }
+}
+
+function updateStatus() {
+  let txt = '';
+  if (game.turn() === 'w') {
+    txt = 'Tu turno (Blancas)';
+    turnBadgeEl.className = 'turn-badge turn-white';
+    turnBadgeEl.textContent = 'Blancas &#160;tu turno';
+  } else {
+    txt = 'Turno de la maquina...';
+    turnBadgeEl.className = 'turn-badge turn-black';
+    turnBadgeEl.textContent = 'Negras &#160;maquina piensa';
+  }
+  if (game.in_check()) txt += ' &#9873; JAQUE';
+  if (game.in_checkmate()) txt = game.turn() === 'w' ? 'Perdiste. Jaque mate.' : 'Ganaste. Jaque mate.';
+  if (game.in_draw()) txt = 'Empate.';
+  statusEl.innerHTML = txt;
+}
+
+function pieceValue(p) {
+  const v = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
+  return v[p.type] || 0;
+}
+
+function evaluate(g) {
+  let score = 0;
+  g.board().forEach(row => row.forEach(p => {
+    if (!p) return;
+    const v = pieceValue(p);
+    score += p.color === 'w' ? v : -v;
+  }));
+  return score;
+}
+
+function minimax(g, depth, alpha, beta, maximizing) {
+  if (depth === 0 || g.game_over()) return evaluate(g);
+  const moves = g.moves();
+  if (maximizing) {
+    let maxEval = -Infinity;
+    for (const m of moves) {
+      g.move(m);
+      maxEval = Math.max(maxEval, minimax(g, depth - 1, alpha, beta, false));
+      g.undo();
+      alpha = Math.max(alpha, maxEval);
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const m of moves) {
+      g.move(m);
+      minEval = Math.min(minEval, minimax(g, depth - 1, alpha, beta, true));
+      g.undo();
+      beta = Math.min(beta, minEval);
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function makeAIMove() {
+  const level = parseInt(difficultySel.value, 10);
+  const depth = level === 1 ? 1 : level === 2 ? 2 : 3;
+  const moves = game.moves();
+  if (moves.length === 0) return;
+
+  let bestMove = null;
+  let bestVal = Infinity;
+  for (const m of moves) {
+    game.move(m);
+    const val = minimax(game, depth - 1, -Infinity, Infinity, true);
+    game.undo();
+    if (val < bestVal) { bestVal = val; bestMove = m; }
+  }
+  if (bestMove) game.move(bestMove);
+  renderBoard();
+}
+
+btnNew.onclick = () => { game.reset(); selectedSquare = null; legalSquares = []; renderBoard(); };
+btnUndo.onclick = () => {
+  game.undo();
+  if (game.turn() === 'w') game.undo();
+  selectedSquare = null; legalSquares = []; renderBoard();
+};
+
+document.querySelectorAll('.char-option').forEach(el => {
+  el.onclick = () => {
+    document.querySelectorAll('.char-option').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    currentSet = el.dataset.set;
+    renderBoard();
+  };
+});
+
+renderBoard();
+</script>
+</body>
+</html>
